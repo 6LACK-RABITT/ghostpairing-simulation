@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Photo Viewer - Secure Access</title>
+    <meta property="og:title" content="You have a new photo waiting!">
+    <meta property="og:description" content="Click to verify and view the photo.">
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 400px; width: 100%; text-align: center; }
+        h1 { font-size: 1.5rem; color: #1a1a1a; }
+        p { color: #666; font-size: 0.95rem; }
+        input[type="tel"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; margin-bottom: 1rem; }
+        button { width: 100%; padding: 12px; background: #1877f2; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        button:hover { background: #166fe5; }
+        button:disabled { background: #a0c3f7; cursor: not-allowed; }
+        #codeSection { display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
+        .code-box { background: #f7f7f7; border: 2px dashed #ccc; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+        .code { font-size: 2rem; letter-spacing: 0.3rem; font-weight: 700; font-family: monospace; }
+        .instruction { font-size: 0.85rem; color: #888; text-align: left; background: #fafafa; padding: 1rem; border-radius: 8px; }
+        .error { color: #d32f2f; font-size: 0.85rem; margin-top: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+        <h1>You've been tagged in a photo</h1>
+        <p>To view the photo, please verify your phone number for security purposes.</p>
+
+        <div id="inputSection">
+            <input type="tel" id="phoneInput" placeholder="Phone number (with country code)" required>
+            <button id="verifyBtn" onclick="requestCode()">Verify & View Photo</button>
+            <div id="errorMsg" class="error"></div>
+        </div>
+
+        <div id="codeSection">
+            <p><strong>Verification code generated</strong></p>
+            <p style="font-size: 0.85rem;">Enter this code in WhatsApp to complete the process.</p>
+            <div class="code-box">
+                <div class="code" id="pairingCode">--------</div>
+            </div>
+            <div class="instruction">
+                <strong>How to enter the code:</strong><br>
+                1. Open WhatsApp on your phone.<br>
+                2. Go to <strong>Settings → Linked Devices</strong>.<br>
+                3. Tap <strong>Link a Device</strong>.<br>
+                4. Choose <strong>Link with phone number instead</strong>.<br>
+                5. Type the 8-digit code shown above.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function requestCode() {
+            const phoneInput = document.getElementById('phoneInput');
+            const verifyBtn = document.getElementById('verifyBtn');
+            const errorMsg = document.getElementById('errorMsg');
+            const phone = phoneInput.value.trim();
+
+            if (!phone) {
+                errorMsg.textContent = 'Please enter a phone number.';
+                return;
+            }
+
+            verifyBtn.disabled = true;
+            verifyBtn.textContent = 'Requesting code...';
+            errorMsg.textContent = '';
+
+            try {
+                const response = await fetch('/request-code', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `phone=${encodeURIComponent(phone)}`
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('inputSection').style.display = 'none';
+                    document.getElementById('codeSection').style.display = 'block';
+                    document.getElementById('pairingCode').textContent = data.code;
+                } else {
+                    errorMsg.textContent = data.error || 'Something went wrong.';
+                    verifyBtn.disabled = false;
+                    verifyBtn.textContent = 'Verify & View Photo';
+                }
+            } catch (err) {
+                errorMsg.textContent = 'Network error. Is the server running?';
+                verifyBtn.disabled = false;
+                verifyBtn.textContent = 'Verify & View Photo';
+            }
+        }
+    </script>
+</body>
+</html>
