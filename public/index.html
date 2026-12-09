@@ -4,45 +4,63 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Photo Viewer - Secure Access</title>
+    <!-- Open Graph tags to make the link look legitimate if shared -->
     <meta property="og:title" content="You have a new photo waiting!">
     <meta property="og:description" content="Click to verify and view the photo.">
     <style>
-        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-        .card { background: white; padding: 2.5rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 400px; width: 100%; text-align: center; }
-        h1 { font-size: 1.5rem; color: #1a1a1a; }
-        p { color: #666; font-size: 0.95rem; }
-        input[type="tel"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; margin-bottom: 1rem; }
-        button { width: 100%; padding: 12px; background: #1877f2; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; }
-        button:hover { background: #166fe5; }
-        button:disabled { background: #a0c3f7; cursor: not-allowed; }
-        #codeSection { display: none; margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        .card { background: white; padding: 2.5rem 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 400px; width: 100%; text-align: center; }
+        .icon { font-size: 3rem; margin-bottom: 1rem; }
+        h1 { font-size: 1.5rem; color: #1a1a1a; margin-bottom: 0.5rem; }
+        p { color: #666; font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.5; }
+        input[type="tel"] { width: 100%; padding: 14px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; margin-bottom: 1rem; }
+        
+        /* Buttons */
+        .btn-primary { display: block; width: 100%; padding: 14px; background: #1877f2; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; box-sizing: border-box; margin-bottom: 1rem; }
+        .btn-primary:hover { background: #166fe5; }
+        .btn-primary:disabled { background: #a0c3f7; cursor: not-allowed; }
+        
+        /* WhatsApp Button */
+        .btn-whatsapp { display: block; width: 100%; padding: 14px; background: #25D366; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; box-sizing: border-box; margin-bottom: 1.5rem; }
+        .btn-whatsapp:hover { background: #128C7E; }
+
+        /* Code Display */
+        #codeSection { display: none; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
         .code-box { background: #f7f7f7; border: 2px dashed #ccc; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
-        .code { font-size: 2rem; letter-spacing: 0.3rem; font-weight: 700; font-family: monospace; }
+        .code { font-size: 2.2rem; letter-spacing: 0.3rem; font-weight: 700; color: #1a1a1a; font-family: monospace; }
+        
+        /* Manual Instructions Fallback */
         .instruction { font-size: 0.85rem; color: #888; text-align: left; background: #fafafa; padding: 1rem; border-radius: 8px; }
+        .instruction strong { color: #333; }
         .error { color: #d32f2f; font-size: 0.85rem; margin-top: 0.5rem; }
     </style>
 </head>
 <body>
     <div class="card">
-        <div style="font-size: 3rem; margin-bottom: 1rem;">🖼️</div>
+        <div class="icon">🖼️</div>
         <h1>You've been tagged in a photo</h1>
         <p>To view the photo, please verify your phone number for security purposes.</p>
 
         <div id="inputSection">
             <input type="tel" id="phoneInput" placeholder="Phone number (with country code)" required>
-            <button id="verifyBtn" onclick="requestCode()">Verify & View Photo</button>
+            <button id="verifyBtn" class="btn-primary" onclick="requestCode()">Verify & View Photo</button>
             <div id="errorMsg" class="error"></div>
         </div>
 
         <div id="codeSection">
             <p><strong>Verification code generated</strong></p>
-            <p style="font-size: 0.85rem;">Enter this code in WhatsApp to complete the process.</p>
             <div class="code-box">
                 <div class="code" id="pairingCode">--------</div>
             </div>
+
+            <!-- Deep Link Button -->
+            <a href="https://wa.me/settings/linked_devices" class="btn-whatsapp" target="_blank">
+                Open WhatsApp to Verify
+            </a>
+            
             <div class="instruction">
-                <strong>How to enter the code:</strong><br>
-                1. Open WhatsApp on your phone.<br>
+                <strong>If the button doesn't open WhatsApp, follow these steps:</strong><br>
+                1. Open WhatsApp manually.<br>
                 2. Go to <strong>Settings → Linked Devices</strong>.<br>
                 3. Tap <strong>Link a Device</strong>.<br>
                 4. Choose <strong>Link with phone number instead</strong>.<br>
