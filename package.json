@@ -1,0 +1,13 @@
+{
+  "name": "ghostpairing-simulation",
+  "version": "1.0.0",
+  "description": "GhostPairing simulation for educational purposes",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.6.0",
+    "express": "^4.19.2"
+  }
+}
