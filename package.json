@@ -3,12 +3,15 @@
   "version": "1.0.0",
   "description": "GhostPairing simulation for educational purposes",
   "main": "server.js",
+  "engines": {
+    "node": "18.x"
+  },
   "scripts": {
     "start": "node server.js"
   },
   "dependencies": {
     "@whiskeysockets/baileys": "^6.6.0",
-    "baileys-antiban": "^4.10.0",
-    "express": "^4.19.2"
+    "express": "^4.19.2",
+    "pino": "^8.0.0"
   }
 }
