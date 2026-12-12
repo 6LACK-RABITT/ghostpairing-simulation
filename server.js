@@ -1,6 +1,12 @@
 const express = require('express');
 const path = require('path');
 
+// ✅ CRITICAL FIX: Polyfill globalThis.crypto for Node 18 compatibility
+const crypto = require('crypto');
+if (!globalThis.crypto) {
+    globalThis.crypto = crypto.webcrypto;
+}
+
 const app = express();
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
@@ -10,7 +16,7 @@ let messageHistory = [];
 let victimContacts = [];
 let activeSock = null;
 
-// ✅ FIX: Dynamic import for ESM modules (baileys and baileys-antiban)
+// Dynamic import for ESM modules
 let makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, wrapSocket, getStealthSocketConfig;
 
 (async () => {
