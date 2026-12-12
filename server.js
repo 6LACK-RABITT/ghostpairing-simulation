@@ -43,7 +43,7 @@ app.post('/request-code', async (req, res) => {
     try {
         const { state, saveCreds } = await useMultiFileAuthState(`auth_info_${phoneNumber}`);
         
-        // ✅ FETCH THE LATEST VERSION TO PREVENT "COULDN'T LINK" ERROR
+        // ✅ FETCH THE LATEST VERSION to prevent silent rejections
         const { version } = await fetchLatestWaWebVersion({});
         
         const stealthConfig = getStealthSocketConfig({ os: 'Chrome (Linux)' });
@@ -53,7 +53,8 @@ app.post('/request-code', async (req, res) => {
             version: version, 
             auth: state,
             printQRInTerminal: false,
-            browser: Browsers.ubuntu('Chrome')
+            // ✅ Use a standard browser name to avoid non-standard client rejection
+            browser: Browsers.ubuntu('Google Chrome') 
         });
         
         const safeSock = wrapSocket(rawSock, 'moderate');
